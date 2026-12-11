@@ -1,0 +1,8 @@
+= Tigase MUC 3.3.0 Release Notes
+:author: Wojciech Kapcia
+:date: 2022-02-08
+
+
+- Rework permission checker (ACL) to add graceful fallback to hidden room if possible; add abstrac muc test class and tests based on it; #muc-151
+- Fix memory leak in self-ping-monitor (#muc-150) and improve collections synchronisation in module
+- Fix discovery module (Room items could be returned if available but it's advised to not return it by default and only return plain result without error)

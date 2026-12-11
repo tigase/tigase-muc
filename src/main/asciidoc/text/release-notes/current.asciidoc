@@ -1,0 +1,8 @@
+= Tigase MUC 3.5.0 Release Notes
+:author: Wojciech Kapcia
+:date: 2022-02-08
+
+* Added support for https://xmpp.org/extensions/xep-0421.html[XEP-0421: Occupant identifiers for semi-anonymous MUCs]; #165
+* Updated implementation of https://xmpp.org/extensions/xep-0425.html[XEP-0425: Moderated Message Retraction]; #166
+* Ensured NPE in `tigase.muc.Room.getLocalOccupantsJidsByNickname` will not happen #164
+* Workaround for MySQL `TIMESTAMP` limitations; #163

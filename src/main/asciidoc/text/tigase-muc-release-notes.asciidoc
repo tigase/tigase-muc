@@ -1,0 +1,9 @@
+= Tigase MUC Release Notes
+:author: Wojciech Kapcia
+
+Welcome to Tigase MUC 3.5.0! This is a feature release for with a number of fixes and updates.
+
+include::release-notes/current.asciidoc[leveloffset=+1]
+include::release-notes/3.4.asciidoc[leveloffset=+1]
+include::release-notes/3.3.asciidoc[leveloffset=+1]
+include::release-notes/3.2.asciidoc[leveloffset=+1]

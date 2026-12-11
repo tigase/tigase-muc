@@ -1,0 +1,12 @@
+= Tigase MUC 3.4.0 Release Notes
+:author: Wojciech Kapcia
+:date: 2022-02-08
+
+* Implemented support for https://xmpp.org/extensions/xep-0425.html[XEP-0425: Moderated Message Retraction] #muc-152
+* Fixed issue with not enabled MAM:2 query parser #muc-152
+* Added converstion for old MUC message-ids to gracefully handle migration to new message-ids (UUID) #muc-153
+* Improved behaviour for handling old message ids #muc-153
+* Improved exception handling in MySQL transactions #muc-154
+* Added support for real-time blocklists #muc-156
+* Added support for exporting/importing MUC room data and history in similar way to XEP-0227 #161
+* Added support for setting MAM export batch size #161
