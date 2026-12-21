@@ -465,6 +465,10 @@ public class PresenceModuleImpl
 					if (isOccupantId(c)) {
 						continue;
 					}
+					// only the room may add these, as they convey the real JID, affiliation, role and hats of the occupant
+					if (isXMucUser(c) || isHats(c)) {
+						continue;
+					}
 					children.add(c);
 				}
 			}
@@ -477,6 +481,15 @@ public class PresenceModuleImpl
 	protected boolean isOccupantId(Element element) {
 		return Objects.equals(element.getName(), "occupant-id") &&
 				Objects.equals(element.getXMLNS(), "urn:xmpp:occupant-id:0");
+	}
+
+	protected boolean isXMucUser(Element element) {
+		return Objects.equals(element.getName(), "x") &&
+				Objects.equals(element.getXMLNS(), "http://jabber.org/protocol/muc#user");
+	}
+
+	protected boolean isHats(Element element) {
+		return Objects.equals(element.getName(), "hats") && Objects.equals(element.getXMLNS(), "urn:xmpp:hats:0");
 	}
 
 	protected boolean isXMuc(Element element) {
