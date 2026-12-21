@@ -202,6 +202,33 @@ public class RoomOnlyElementsTest
 		assertEquals(List.of(), forgedStanzaIds(archived));
 	}
 
+	@Test
+	public void testDelaysAndStanzaIdsOfRoomAreRemoved() throws RepositoryException, TigaseStringprepException {
+		MUCComponent component = this.getInstance(MUCComponent.class);
+		joinRoom(component, new Element("presence"));
+
+		for (JID to : List.of(JID.jidInstance(roomJID), JID.jidInstance(roomJID, adminNick))) {
+			writer.clear();
+			Element message = new Element("message").withAttribute("type", to.getResource() == null ? "groupchat" : "chat")
+					.withElement("body", body -> body.setCData("Good morrow"));
+			for (String room : List.of(roomJID.toString(), "Room@MUC.Tigase.org")) {
+				message.withElement("delay", "urn:xmpp:delay",
+									delay -> delay.withAttribute("from", room).withAttribute("stamp", "2001-09-09T01:46:40Z"));
+				message.withElement("x", "jabber:x:delay",
+									delay -> delay.withAttribute("from", room).withAttribute("stamp", "20010909T01:46:40"));
+				message.withElement("stanza-id", "urn:xmpp:sid:0",
+									sid -> sid.withAttribute("by", room).withAttribute("id", "forged"));
+			}
+			component.processPacket(Packet.packetInstance(message, userJID, to));
+
+			Element received = findByNameAndTo("message", adminJID);
+			assertEquals("Good morrow", received.getChildCData(el -> "body".equals(el.getName())));
+			assertNull(received.getChild("delay", "urn:xmpp:delay"));
+			assertNull(received.getChild("x", "jabber:x:delay"));
+			assertNull(received.findChild(el -> "forged".equals(el.getAttribute("id"))));
+		}
+	}
+
 	/**
 	 * Returns the IDs of the stanza IDs of the room in the message that are not the single one assigned by the room.
 	 */
