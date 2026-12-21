@@ -106,13 +106,26 @@ public abstract class AbstractHistoryProvider<DS extends DataSource>
 		if (!"stanza-id".equals(element.getName()) || !"urn:xmpp:sid:0".equals(element.getXMLNS())) {
 			return false;
 		}
-		String by = element.getAttributeStaticStr("by");
-		if (by == null) {
+		return isAddressOfRoom(element.getAttributeStaticStr("by"), roomJID);
+	}
+
+	/**
+	 * Checks if an element is delayed delivery information (XEP-0203 or XEP-0091) from the room, which only the room may
+	 * add.
+	 */
+	public static boolean isDelayOfRoom(Element element, BareJID roomJID) {
+		boolean isDelay = "delay".equals(element.getName()) && "urn:xmpp:delay".equals(element.getXMLNS());
+		boolean isLegacyDelay = "x".equals(element.getName()) && "jabber:x:delay".equals(element.getXMLNS());
+		return (isDelay || isLegacyDelay) && isAddressOfRoom(element.getAttributeStaticStr("from"), roomJID);
+	}
+
+	private static boolean isAddressOfRoom(String address, BareJID roomJID) {
+		if (address == null) {
 			return false;
 		}
 		try {
-			JID byJID = JID.jidInstance(by);
-			return byJID.getResource() == null && roomJID.equals(byJID.getBareJID());
+			JID jid = JID.jidInstance(address);
+			return jid.getResource() == null && roomJID.equals(jid.getBareJID());
 		} catch (TigaseStringprepException e) {
 			return false;
 		}

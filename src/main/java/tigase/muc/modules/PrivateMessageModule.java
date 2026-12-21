@@ -25,6 +25,7 @@ import tigase.muc.Role;
 import tigase.muc.Room;
 import tigase.muc.RoomConfig;
 import tigase.muc.exceptions.MUCException;
+import tigase.muc.history.AbstractHistoryProvider;
 import tigase.muc.repository.IMucRepository;
 import tigase.server.Packet;
 import tigase.util.stringprep.TigaseStringprepException;
@@ -102,6 +103,12 @@ public class PrivateMessageModule
 				Element mucUser;
 				while ((mucUser = message.getChild("x", "http://jabber.org/protocol/muc#user")) != null) {
 					message.removeChild(mucUser);
+				}
+				// only the room may add these
+				Element roomElement;
+				while ((roomElement = message.findChild(el -> AbstractHistoryProvider.isStanzaIdOfRoom(el, roomJID) ||
+						AbstractHistoryProvider.isDelayOfRoom(el, roomJID))) != null) {
+					message.removeChild(roomElement);
 				}
 				// mark it as a private message in the context of a room (XEP-0045, section 7.5)
 				message.withElement("x", "http://jabber.org/protocol/muc#user", (String) null);
