@@ -98,6 +98,13 @@ public class PrivateMessageModule
 				if (incomingOccupantId != null) {
 					message.removeChild(incomingOccupantId);
 				}
+				// only the room may add this, as it conveys the real JID of the author
+				Element mucUser;
+				while ((mucUser = message.getChild("x", "http://jabber.org/protocol/muc#user")) != null) {
+					message.removeChild(mucUser);
+				}
+				// mark it as a private message in the context of a room (XEP-0045, section 7.5)
+				message.withElement("x", "http://jabber.org/protocol/muc#user", (String) null);
 				message.withElement("occupant-id", occupantId -> {
 					occupantId.withAttribute("xmlns", "urn:xmpp:occupant-id:0")
 							.withAttribute("id", room.generateOccupantId(senderJID.getBareJID()));
