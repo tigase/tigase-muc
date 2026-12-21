@@ -26,6 +26,7 @@ import tigase.muc.MUCConfig;
 import tigase.muc.Role;
 import tigase.muc.Room;
 import tigase.muc.exceptions.MUCException;
+import tigase.muc.history.AbstractHistoryProvider;
 import tigase.muc.history.HistoryProvider;
 import tigase.muc.logger.MucLogger;
 import tigase.muc.repository.IMucRepository;
@@ -176,6 +177,8 @@ public class GroupchatMessageModule
 						// we need to remove occupant-id that is not expected
 					} else if ("x".equals(c.getName()) && "http://jabber.org/protocol/muc#user".equals(c.getXMLNS())) {
 						// only the room may add this, as it conveys the real JID of the author (XEP-0313)
+					} else if (AbstractHistoryProvider.isStanzaIdOfRoom(c, roomJID)) {
+						// only the room may add this (XEP-0359)
 					} else if (!config.isMessageFilterEnabled()) {
 						content.add(c);
 					} else if (config.isChatStateAllowed() && CRIT_CHAT_STAT.match(c)) {

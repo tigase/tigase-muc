@@ -152,7 +152,7 @@ public class DiscoveryModule
 			if (mamQueryModule != null) {
 				addFeature(resultQuery, "urn:xmpp:mam:1");
 				addFeature(resultQuery, "urn:xmpp:mam:2");
-				addFeature(resultQuery, "urn:xmpp:urn:xmpp:sid:0");
+				addFeature(resultQuery, "urn:xmpp:sid:0");
 			}
 			if (messageModerationModule != null) {
 				for (String feature : messageModerationModule.getFeatures()) {

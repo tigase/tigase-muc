@@ -38,10 +38,10 @@ import static org.junit.Assert.*;
 import static tigase.muc.RoomConfig.MUC_ROOMCONFIG_PUBLICROOM_KEY;
 
 /**
- * Verifies that an occupant cannot add a muc#user element to its messages, which would allow it to claim the real JID of
- * someone else, for example in the archive of a non-anonymous room (XEP-0313).
+ * Verifies that an occupant cannot add elements to its stanzas that only the room may add, which would allow it to claim
+ * the real JID, affiliation or role of someone else, or a stanza ID assigned by the room.
  */
-public class MucUserElementTest
+public class RoomOnlyElementsTest
 		extends AbstractMucTest {
 
 	private static final String MUC_USER_XMLNS = "http://jabber.org/protocol/muc#user";
@@ -159,6 +159,61 @@ public class MucUserElementTest
 		assertEquals("none", items.get(0).getAttribute("affiliation"));
 		assertNotEquals(adminJID.toString(), items.get(0).getAttribute("jid"));
 		assertNull(userPresence.getChild("hats", "urn:xmpp:hats:0"));
+	}
+
+	@Test
+	public void testStanzaIdOfRoomIsRemoved() throws RepositoryException, TigaseStringprepException {
+		MUCComponent component = this.getInstance(MUCComponent.class);
+		joinRoom(component, new Element("presence"));
+		writer.clear();
+
+		// the user claims stanza IDs assigned by the room, in different spellings of its address
+		component.processPacket(Packet.packetInstance(new Element("message").withAttribute("type", "groupchat")
+															  .withElement("body", body -> body.setCData("Good morrow"))
+															  .withElement("stanza-id", "urn:xmpp:sid:0",
+																		   sid -> sid.withAttribute("id", "forged-1")
+																				   .withAttribute("by",
+																								  roomJID.toString()))
+															  .withElement("stanza-id", "urn:xmpp:sid:0",
+																		   sid -> sid.withAttribute("id", "forged-2")
+																				   .withAttribute("by",
+																								  "Room@MUC.Tigase.org")),
+													  userJID, JID.jidInstance(roomJID)));
+
+		Element messageToAdmin = findByNameAndTo("message", adminJID);
+		assertEquals(List.of(), forgedStanzaIds(messageToAdmin));
+		writer.clear();
+
+		component.processPacket(Packet.packetInstance(new Element("iq").withAttribute("type", "set")
+															  .withElement("query", "urn:xmpp:mam:1",
+																		   query -> query.setAttribute("queryid", "q1")),
+													  adminJID, JID.jidInstance(roomJID)));
+		Element archived = writer.getElements()
+				.stream()
+				.filter(it -> "message".equals(it.getName()) && adminJID.toString().equals(it.getAttribute("to")))
+				.map(it -> it.findChild(el -> "result".equals(el.getName())))
+				.filter(Objects::nonNull)
+				.map(it -> it.findChild(el -> "forwarded".equals(el.getName())))
+				.filter(Objects::nonNull)
+				.map(it -> it.findChild(el -> "message".equals(el.getName())))
+				.filter(Objects::nonNull)
+				.findFirst()
+				.orElseThrow();
+		assertEquals(List.of(), forgedStanzaIds(archived));
+	}
+
+	/**
+	 * Returns the IDs of the stanza IDs of the room in the message that are not the single one assigned by the room.
+	 */
+	private List<String> forgedStanzaIds(Element message) {
+		List<Element> stanzaIds = message.findChildren(
+				el -> "stanza-id".equals(el.getName()) && "urn:xmpp:sid:0".equals(el.getXMLNS()));
+		assertNotNull(stanzaIds);
+		assertEquals(1, stanzaIds.size());
+		return stanzaIds.stream()
+				.map(el -> el.getAttribute("id"))
+				.filter(id -> id.startsWith("forged"))
+				.toList();
 	}
 
 	/**

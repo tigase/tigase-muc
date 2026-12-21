@@ -99,6 +99,25 @@ public abstract class AbstractHistoryProvider<DS extends DataSource>
 		return message;
 	}
 
+	/**
+	 * Checks if an element is a stanza ID (XEP-0359) of the room, which only the room may add.
+	 */
+	public static boolean isStanzaIdOfRoom(Element element, BareJID roomJID) {
+		if (!"stanza-id".equals(element.getName()) || !"urn:xmpp:sid:0".equals(element.getXMLNS())) {
+			return false;
+		}
+		String by = element.getAttributeStaticStr("by");
+		if (by == null) {
+			return false;
+		}
+		try {
+			JID byJID = JID.jidInstance(by);
+			return byJID.getResource() == null && roomJID.equals(byJID.getBareJID());
+		} catch (TigaseStringprepException e) {
+			return false;
+		}
+	}
+
 	public Element parseMessage(String originalMessage) {
 		DomBuilderHandler domHandler = new DomBuilderHandler();
 		parser.parse(domHandler, originalMessage.toCharArray(), 0, originalMessage.length());
@@ -118,8 +137,8 @@ public abstract class AbstractHistoryProvider<DS extends DataSource>
 				message.setAttribute("to", senderJID.toString());
 
 				message.setXMLNS(Packet.CLIENT_XMLNS);
-				Element stableIdEl = message.findChild(el -> el.getName() == "stanza-id" && el.getXMLNS() == "urn:xmpp:sid:0" && roomJID.toString().equals(el.getAttributeStaticStr("by")));
-				if (stableIdEl != null) {
+				Element stableIdEl;
+				while ((stableIdEl = message.findChild(el -> isStanzaIdOfRoom(el, roomJID))) != null) {
 					message.removeChild(stableIdEl);
 				}
 				if (stableId != null) {
