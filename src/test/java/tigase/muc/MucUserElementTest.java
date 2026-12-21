@@ -72,16 +72,7 @@ public class MucUserElementTest
 	@Test
 	public void testMucUserElementIsRemoved() throws RepositoryException, TigaseStringprepException {
 		MUCComponent component = this.getInstance(MUCComponent.class);
-
-		component.processPacket(Packet.packetInstance(
-				new Element("presence").withElement("x", "http://jabber.org/protocol/muc", (String) null), adminJID,
-				JID.jidInstance(roomJID, adminNick)));
-		Room room = getMucKernel().getInstance(MockMucRepository.class).getRoom(roomJID);
-		room.getConfig().setValue(MUC_ROOMCONFIG_PUBLICROOM_KEY, "true");
-		room.setRoomLocked(false);
-		component.processPacket(Packet.packetInstance(
-				new Element("presence").withElement("x", "http://jabber.org/protocol/muc", (String) null), userJID,
-				JID.jidInstance(roomJID, userNick)));
+		joinRoom(component, new Element("presence"));
 		writer.clear();
 
 		// the user claims to be the admin in a groupchat message
@@ -132,6 +123,58 @@ public class MucUserElementTest
 		Element privateMucUser = privateMessage.getChild("x", MUC_USER_XMLNS);
 		assertNotNull(privateMucUser);
 		assertTrue(privateMucUser.getChildren() == null || privateMucUser.getChildren().isEmpty());
+	}
+
+	@Test
+	public void testPresenceElementsOfRoomAreRemoved() throws RepositoryException, TigaseStringprepException {
+		MUCComponent component = this.getInstance(MUCComponent.class);
+
+		// the user claims to be the admin and to wear a hat when joining
+		joinRoom(component, new Element("presence").withElement("x", MUC_USER_XMLNS, x -> x.withElement("item",
+																										 item -> item.withAttribute(
+																												 "jid",
+																												 adminJID.toString())
+																												 .withAttribute(
+																														 "affiliation",
+																														 "owner")
+																												 .withAttribute(
+																														 "role",
+																														 "moderator")))
+				.withElement("hats", "urn:xmpp:hats:0", hats -> hats.withElement("hat", hat -> hat.withAttribute("uri",
+																												 "http://example.org/hats/admin")
+						.withAttribute("title", "Admin"))));
+
+		Element userPresence = writer.getElements()
+				.stream()
+				.filter(el -> "presence".equals(el.getName()))
+				.filter(el -> adminJID.toString().equals(el.getAttribute("to")))
+				.filter(el -> el.getAttribute("from").endsWith("/" + userNick))
+				.findFirst()
+				.orElseThrow();
+		List<Element> mucUserElements = userPresence.findChildren(
+				el -> "x".equals(el.getName()) && MUC_USER_XMLNS.equals(el.getXMLNS()));
+		assertEquals(1, mucUserElements.size());
+		List<Element> items = mucUserElements.get(0).findChildren(el -> "item".equals(el.getName()));
+		assertEquals(1, items.size());
+		assertEquals("none", items.get(0).getAttribute("affiliation"));
+		assertNotEquals(adminJID.toString(), items.get(0).getAttribute("jid"));
+		assertNull(userPresence.getChild("hats", "urn:xmpp:hats:0"));
+	}
+
+	/**
+	 * The admin creates the room, then the user joins it with the given presence.
+	 */
+	private void joinRoom(MUCComponent component, Element userPresence) throws RepositoryException, TigaseStringprepException {
+		component.processPacket(Packet.packetInstance(
+				new Element("presence").withElement("x", "http://jabber.org/protocol/muc", (String) null), adminJID,
+				JID.jidInstance(roomJID, adminNick)));
+		Room room = getMucKernel().getInstance(MockMucRepository.class).getRoom(roomJID);
+		room.getConfig().setValue(MUC_ROOMCONFIG_PUBLICROOM_KEY, "true");
+		room.setRoomLocked(false);
+		writer.clear();
+		component.processPacket(Packet.packetInstance(
+				userPresence.withElement("x", "http://jabber.org/protocol/muc", (String) null), userJID,
+				JID.jidInstance(roomJID, userNick)));
 	}
 
 	private Element findByNameAndTo(String name, JID toJid) {
