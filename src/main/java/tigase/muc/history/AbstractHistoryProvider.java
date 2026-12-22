@@ -99,6 +99,38 @@ public abstract class AbstractHistoryProvider<DS extends DataSource>
 		return message;
 	}
 
+	/**
+	 * Checks if an element is a stanza ID (XEP-0359) of the room, which only the room may add.
+	 */
+	public static boolean isStanzaIdOfRoom(Element element, BareJID roomJID) {
+		if (!"stanza-id".equals(element.getName()) || !"urn:xmpp:sid:0".equals(element.getXMLNS())) {
+			return false;
+		}
+		return isAddressOfRoom(element.getAttributeStaticStr("by"), roomJID);
+	}
+
+	/**
+	 * Checks if an element is delayed delivery information (XEP-0203 or XEP-0091) from the room, which only the room may
+	 * add.
+	 */
+	public static boolean isDelayOfRoom(Element element, BareJID roomJID) {
+		boolean isDelay = "delay".equals(element.getName()) && "urn:xmpp:delay".equals(element.getXMLNS());
+		boolean isLegacyDelay = "x".equals(element.getName()) && "jabber:x:delay".equals(element.getXMLNS());
+		return (isDelay || isLegacyDelay) && isAddressOfRoom(element.getAttributeStaticStr("from"), roomJID);
+	}
+
+	private static boolean isAddressOfRoom(String address, BareJID roomJID) {
+		if (address == null) {
+			return false;
+		}
+		try {
+			JID jid = JID.jidInstance(address);
+			return jid.getResource() == null && roomJID.equals(jid.getBareJID());
+		} catch (TigaseStringprepException e) {
+			return false;
+		}
+	}
+
 	public Element parseMessage(String originalMessage) {
 		DomBuilderHandler domHandler = new DomBuilderHandler();
 		parser.parse(domHandler, originalMessage.toCharArray(), 0, originalMessage.length());
@@ -118,8 +150,8 @@ public abstract class AbstractHistoryProvider<DS extends DataSource>
 				message.setAttribute("to", senderJID.toString());
 
 				message.setXMLNS(Packet.CLIENT_XMLNS);
-				Element stableIdEl = message.findChild(el -> el.getName() == "stanza-id" && el.getXMLNS() == "urn:xmpp:sid:0" && roomJID.toString().equals(el.getAttributeStaticStr("by")));
-				if (stableIdEl != null) {
+				Element stableIdEl;
+				while ((stableIdEl = message.findChild(el -> isStanzaIdOfRoom(el, roomJID))) != null) {
 					message.removeChild(stableIdEl);
 				}
 				if (stableId != null) {
