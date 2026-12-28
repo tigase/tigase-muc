@@ -95,8 +95,8 @@ public class PrivateMessageModule
 				final Element message = element.getElement().clone();
 
 				// strip any incoming occupant-id and add a valid one generated locally
-				Element incomingOccupantId = message.findChild(el -> "occupant-id".equals(el.getName()) && "urn:xmpp:occupant-id:0".equals(el.getXMLNS()));
-				if (incomingOccupantId != null) {
+				Element incomingOccupantId;
+				while ((incomingOccupantId = message.findChild(el -> "occupant-id".equals(el.getName()) && "urn:xmpp:occupant-id:0".equals(el.getXMLNS()))) != null) {
 					message.removeChild(incomingOccupantId);
 				}
 				// only the room may add this, as it conveys the real JID of the author
